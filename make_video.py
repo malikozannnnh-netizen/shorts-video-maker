@@ -4,14 +4,20 @@ import subprocess
 import urllib.request
 from faster_whisper import WhisperModel
 
-# 1. Make.com'dan gelen verileri oku
-images = json.loads(os.environ["IMAGES_JSON"])
-audio_url = os.environ["AUDIO_URL"]
+# 1. Make.com'dan gelen verileri oku ve boş linkleri otomatik temizle
+raw_images = json.loads(os.environ["IMAGES_JSON"])
+images = [u.strip() for u in raw_images if u and u.strip()]
+audio_url = os.environ["AUDIO_URL"].strip()
 
 os.makedirs("work", exist_ok=True)
 
+def download_file(url, dest):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req) as resp, open(dest, "wb") as out:
+        out.write(resp.read())
+
 # 2. Ses dosyasını indir
-urllib.request.urlretrieve(audio_url, "work/audio.mp3")
+download_file(audio_url, "work/audio.mp3")
 
 # Ses süresini ölç
 probe = subprocess.check_output([
@@ -26,7 +32,7 @@ clip_files = []
 for i, url in enumerate(images):
     img_path = f"work/img_{i}.jpg"
     clip_path = f"work/clip_{i}.mp4"
-    urllib.request.urlretrieve(url, img_path)
+    download_file(url, img_path)
     
     # Çift sahnelerde yakınlaşma, tek sahnelerde uzaklaşma efekti
     frames = int(scene_duration * 30) + 15
