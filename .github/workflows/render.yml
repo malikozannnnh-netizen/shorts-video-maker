@@ -37,10 +37,10 @@ jobs:
           AUDIO_URL: ${{ github.event.inputs.audio_url }}
         run: python make_video.py
 
-      - name: Save final video to repository
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@https://github.com"
-          git add -f final_video.mp4
-          git commit -m "Render latest video" || exit 0
-          git push
+      - name: Publish Video Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          files: final_video.mp4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
